@@ -1,0 +1,260 @@
+-- Database: ai_human_quiz
+
+-- Users table for login/registration
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Quiz categories table
+CREATE TABLE quiz_categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL,
+    description TEXT,
+    total_questions INT DEFAULT 0,
+    difficulty_level ENUM('Easy', 'Medium', 'Hard') DEFAULT 'Medium',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Questions table - unified for all quizzes
+CREATE TABLE questions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category_id INT,
+    question_text TEXT NOT NULL,
+    option_a VARCHAR(255) NOT NULL,
+    option_b VARCHAR(255) NOT NULL,
+    option_c VARCHAR(255) NOT NULL,
+    option_d VARCHAR(255) NOT NULL,
+    correct_answer ENUM('A', 'B', 'C', 'D') NOT NULL,
+    ai_choice ENUM('A', 'B', 'C', 'D') NOT NULL,
+    ai_reasoning TEXT NOT NULL,
+    thinking_domain ENUM('Logical', 'Emotional', 'Ethical', 'Intuitive') DEFAULT 'Logical',
+    difficulty ENUM('Easy', 'Medium', 'Hard') DEFAULT 'Medium',
+    FOREIGN KEY (category_id) REFERENCES quiz_categories(id) ON DELETE CASCADE
+);
+
+-- User quiz attempts table
+CREATE TABLE quiz_attempts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    category_id INT,
+    score INT DEFAULT 0,
+    total_questions INT DEFAULT 0,
+    ai_similarity_score DECIMAL(5,2) DEFAULT 0.00,
+    completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES quiz_categories(id) ON DELETE CASCADE
+);
+
+-- User answers table
+CREATE TABLE user_answers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    attempt_id INT,
+    question_id INT,
+    user_answer ENUM('A', 'B', 'C', 'D') NOT NULL,
+    is_correct BOOLEAN DEFAULT FALSE,
+    matches_ai BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(id) ON DELETE CASCADE,
+    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+);
+
+-- Insert sample quiz categories
+INSERT INTO quiz_categories (category_name, description, total_questions, difficulty_level) VALUES
+('Logical Reasoning', 'Test your logical thinking abilities', 10, 'Medium'),
+('Ethical Dilemmas', 'Explore moral reasoning and ethical choices', 8, 'Hard'),
+('Emotional Intelligence', 'Understand emotional decision making', 12, 'Easy'),
+('Decision Making Under Pressure', 'Quick thinking in critical situations', 15, 'Hard'),
+('Pattern Recognition', 'Visual and logical pattern identification', 10, 'Medium');
+
+-- Insert sample questions for Logical Reasoning (category_id = 1)
+INSERT INTO questions (category_id, question_text, option_a, option_b, option_c, option_d, correct_answer, ai_choice, ai_reasoning, thinking_domain, difficulty) VALUES
+(1, 'If all roses are flowers and some flowers fade quickly, which conclusion is logically valid?', 
+'All roses fade quickly', 'Some roses may fade quickly', 'No roses fade quickly', 'Roses are not flowers', 
+'B', 'B', 'AI Choice: B - This follows logical deduction. Since some flowers fade quickly and all roses are flowers, it\'s possible (but not certain) that some roses fade quickly. This represents sound logical reasoning without overgeneralization.', 'Logical', 'Medium'),
+
+(1, 'A sequence follows: 2, 6, 18, 54, ?. What comes next?', 
+'108', '162', '216', '324', 
+'B', 'B', 'AI Choice: B - The pattern multiplies by 3 each time (2×3=6, 6×3=18, 18×3=54, 54×3=162). AI excels at pattern recognition and mathematical sequences, making this a straightforward logical computation.', 'Logical', 'Easy'),
+
+(1, 'In a group of 100 people, 70 like coffee, 40 like tea, and 20 like both. How many like neither?', 
+'10', '20', '30', '40', 
+'A', 'A', 'AI Choice: A - Using set theory: Total = Coffee only + Tea only + Both + Neither. 50 + 20 + 20 + Neither = 100, so Neither = 10. AI processes this through systematic logical calculation.', 'Logical', 'Medium');
+
+-- Insert sample questions for Ethical Dilemmas (category_id = 2)
+INSERT INTO questions (category_id, question_text, option_a, option_b, option_c, option_d, correct_answer, ai_choice, ai_reasoning, thinking_domain, difficulty) VALUES
+(2, 'A runaway trolley will kill 5 people. You can pull a lever to divert it, killing 1 person instead. What do you do?', 
+'Pull the lever - save 5 lives', 'Don\'t pull - avoid direct action', 'Try to warn everyone', 'Look for another solution', 
+'A', 'A', 'AI Choice: A - Utilitarian calculus: 5 lives > 1 life. AI would likely optimize for maximum utility and minimum casualties. However, humans often struggle with the moral weight of direct action vs. inaction.', 'Ethical', 'Hard'),
+
+(2, 'You find a wallet with $500 and an ID. No one is around. What do you do?', 
+'Keep the money, return the wallet', 'Return everything immediately', 'Take a small finder\'s fee', 'Wait to see if anyone claims it', 
+'B', 'B', 'AI Choice: B - Clear ethical protocol: return all property to rightful owner. AI would follow programmed ethical guidelines consistently, while humans might rationalize other choices based on circumstances or personal need.', 'Ethical', 'Medium');
+
+-- Insert sample questions for Emotional Intelligence (category_id = 3)
+INSERT INTO questions (category_id, question_text, option_a, option_b, option_c, option_d, correct_answer, ai_choice, ai_reasoning, thinking_domain, difficulty) VALUES
+(3, 'Your friend seems upset but says "I\'m fine." What do you do?', 
+'Take them at their word', 'Gently probe what\'s wrong', 'Give them space', 'Distract them with fun activities', 
+'B', 'C', 'AI Choice: C - AI might default to respecting explicit communication ("I\'m fine") and providing space. However, humans typically excel at reading emotional subtext and non-verbal cues that suggest the need for support.', 'Emotional', 'Medium'),
+
+(3, 'In a heated argument, the best first step is usually to:', 
+'Present your strongest counter-argument', 'Listen and acknowledge their feelings', 'Change the subject', 'Walk away immediately', 
+'B', 'B', 'AI Choice: B - Even AI emotional protocols recognize that acknowledgment and active listening de-escalate conflicts more effectively than counter-arguing. This aligns with both human psychology and optimal conflict resolution strategies.', 'Emotional', 'Easy');
+
+-- Insert sample questions for Decision Making Under Pressure (category_id = 4)
+INSERT INTO questions (category_id, question_text, option_a, option_b, option_c, option_d, correct_answer, ai_choice, ai_reasoning, thinking_domain, difficulty) VALUES
+(4, 'Your house is on fire. You can only save one item. What guides your choice?', 
+'Monetary value', 'Irreplaceable memories', 'Practical necessity', 'What\'s easiest to grab', 
+'C', 'C', 'AI Choice: C - AI would likely prioritize practical survival needs (documents, medications, essentials) over sentimental value. Humans often choose irreplaceable items due to emotional attachment, but practical necessity optimizes future recovery.', 'Intuitive', 'Hard'),
+
+(4, 'You have 30 seconds to choose: guaranteed $1000 or 50% chance of $3000. You pick:', 
+'Guaranteed $1000', '50% chance of $3000', 'Try to negotiate more time', 'Flip a coin to decide', 
+'A', 'B', 'AI Choice: B - Expected value calculation: 50% × $3000 = $1500 > $1000. AI would choose the statistically superior option. Humans often prefer certainty due to loss aversion, even when probability favors the riskier choice.', 'Logical', 'Medium');
+
+-- Insert sample questions for Pattern Recognition (category_id = 5)
+INSERT INTO questions (category_id, question_text, option_a, option_b, option_c, option_d, correct_answer, ai_choice, ai_reasoning, thinking_domain, difficulty) VALUES
+(5, 'Which word doesn\'t belong: Apple, Orange, Car, Banana?', 
+'Apple', 'Orange', 'Car', 'Banana', 
+'C', 'C', 'AI Choice: C - Classification analysis: Apple, Orange, and Banana are fruits; Car is a vehicle. AI excels at categorical pattern recognition and would immediately identify the outlier based on semantic classification.', 'Logical', 'Easy'),
+
+(5, 'If RED = 123, BLUE = 1234, what does GREEN equal?', 
+'12345', '54321', '13245', '23451', 
+'A', 'A', 'AI Choice: A - Pattern analysis: RED (3 letters) = 123, BLUE (4 letters) = 1234, therefore GREEN (5 letters) = 12345. AI processes this as a simple sequential numbering pattern based on word length.', 'Logical', 'Medium');
+
+INSERT INTO questions (category_id, question_text, option_a, option_b, option_c, option_d, correct_answer, ai_choice, ai_reasoning, thinking_domain, difficulty, option_a_explanation, option_b_explanation, option_c_explanation, option_d_explanation) VALUES
+
+(1, 'If it takes 5 machines 5 minutes to make 5 widgets, how long would it take 100 machines to make 100 widgets?', 
+'5 minutes', '100 minutes', '20 minutes', '1 minute', 
+'A', 'A', 'AI Choice: A - Each machine makes 1 widget in 5 minutes. Scaling up proportionally, 100 machines still take 5 minutes to make 100 widgets. This is a classic rate problem requiring systematic analysis.', 'Logical', 'Medium',
+'Correct rate analysis: if 5 machines make 5 widgets in 5 minutes, each machine makes 1 widget in 5 minutes. Therefore 100 machines make 100 widgets in 5 minutes.',
+'This incorrectly assumes time scales with number of machines. This confuses the relationship between machines, products, and time in rate problems.',
+'This might come from dividing 100 by 5, but doesn\'t correctly analyze the rate relationship between machines and output.',
+'This assumes each additional machine reduces time, but the problem is about proportional scaling, not efficiency gains.'),
+
+(1, 'All birds can fly. Penguins are birds. Therefore:', 
+'Penguins can fly', 'The premise is incorrect', 'Some birds cannot fly', 'Penguins are not real birds', 
+'B', 'B', 'AI Choice: B - AI recognizes logical structure vs. factual accuracy. While the syllogism is structurally valid, the major premise "all birds can fly" is factually incorrect, as penguins, ostriches, and other birds cannot fly.', 'Logical', 'Medium',
+'This follows logical structure but ignores factual reality. Penguins cannot actually fly, making this answer technically invalid despite logical consistency.',
+'Correctly identifies that the major premise contains a factual error. Not all birds can fly - penguins, ostriches, emus, and others are flightless.',
+'This is factually correct but doesn\'t address the logical structure of the argument presented in the question.',
+'This is factually incorrect. Penguins are definitely birds, just flightless ones.'),
+
+(1, 'In a certain code, MONDAY is written as NPOEBZ. How would FRIDAY be written?', 
+'GSJEBZ', 'GSJEAZ', 'GSJEBX', 'GSJFAZ', 
+'A', 'A', 'AI Choice: A - Pattern analysis: Each letter shifts forward by 1 in the alphabet (M→N, O→P, N→O, D→E, A→B, Y→Z). Applying this to FRIDAY gives GSJEBZ.', 'Logical', 'Hard',
+'Correctly applies the +1 letter shift pattern: F→G, R→S, I→J, D→E, A→B, Y→Z, resulting in GSJEBZ.',
+'This has an error in the pattern application - the Y→Z shift is incorrect here.',
+'This applies the wrong shift pattern and doesn\'t follow the established code consistently.',
+'This misapplies the pattern and creates inconsistencies with the established coding system.'),
+
+-- More Ethical Dilemmas
+(2, 'You witness a friend shoplifting a small item. The friend has been struggling financially and has children. What do you do?', 
+'Report them immediately', 'Talk to your friend privately', 'Ignore it completely', 'Offer to pay for the item', 
+'B', 'B', 'AI Choice: B - Balances loyalty with ethics. Private discussion allows addressing the behavior while maintaining relationship and understanding circumstances. This approach considers both moral duty and compassion.', 'Ethical', 'Hard',
+'This prioritizes rule-following over relationship and circumstances. While legally correct, it may damage trust and ignore underlying issues.',
+'This balances ethical concerns with compassion and friendship. It addresses the wrong behavior while allowing for understanding and support.',
+'This avoids confronting unethical behavior and makes you complicit through silence. Ethical responsibility involves some form of action.',
+'This is generous but doesn\'t address the underlying behavior and may enable future shoplifting by removing consequences.'),
+
+(2, 'A pharmaceutical company has developed a life-saving drug but prices it so high that most patients cannot afford it. This is:', 
+'Justified - companies need profit', 'Unethical - profiting from suffering', 'Complex - requires more context', 'Legal but morally questionable', 
+'D', 'C', 'AI Choice: C - AI recognizes this as a complex issue requiring consideration of research costs, development risks, market dynamics, patent systems, and healthcare access. Simple moral judgments may miss important nuances.', 'Ethical', 'Hard',
+'This view prioritizes market economics and business sustainability but may ignore ethical obligations regarding life-saving treatments.',
+'This emphasizes moral obligations to save lives and questions extreme profit from essential medicines, focusing on human welfare over profit.',
+'This acknowledges the complexity involving business sustainability, research costs, innovation incentives, and healthcare access - requiring nuanced analysis.',
+'This recognizes the tension between legal business practices and moral obligations, suggesting current systems may need reform.'),
+
+-- More Emotional Intelligence Questions
+(3, 'Your colleague takes credit for your idea in a meeting. You feel angry. What\'s the best immediate response?', 
+'Confront them publicly', 'Stay calm and clarify later', 'Let it go this time', 'Get visibly upset', 
+'B', 'B', 'AI Choice: B - Emotional regulation combined with assertiveness. Public confrontation can escalate conflict, while private clarification allows addressing the issue constructively while maintaining professional relationships.', 'Emotional', 'Medium',
+'This could create public embarrassment and conflict escalation. While direct, it may damage working relationships and appear unprofessional.',
+'This demonstrates emotional self-regulation while still planning to address the issue. It allows for constructive resolution without immediate confrontation.',
+'This avoids conflict but may enable future boundary violations. Sometimes addressing issues is necessary for healthy relationships.',
+'This shows lack of emotional control and professionalism. Visible emotional reactions can damage credibility and relationships.'),
+
+(3, 'You notice a team member seems withdrawn and their work quality is declining. As a leader, you should:', 
+'Give them more challenging tasks', 'Have a private supportive conversation', 'Ignore it unless performance drops more', 'Assign them to a different project', 
+'B', 'B', 'AI Choice: B - Demonstrates emotional intelligence and leadership. Addressing changes in behavior with care and support can help identify issues early and maintain team wellbeing and performance.', 'Emotional', 'Medium',
+'This might overwhelm someone who\'s already struggling and could worsen their situation rather than addressing underlying issues.',
+'This shows emotional intelligence and proactive leadership. Early intervention with support can help identify and address issues before they worsen.',
+'This waits for problems to escalate rather than addressing early warning signs. Proactive leadership involves caring for team member wellbeing.',
+'This avoids the issue rather than addressing it. Moving problems around doesn\'t solve them and may create new issues.'),
+
+-- More Decision Making Under Pressure Questions
+(4, 'You have 2 minutes to evacuate a building during an emergency. You can help either: save 3 elderly people slowly or 8 young people quickly. You choose:', 
+'Save the 8 young people', 'Save the 3 elderly people', 'Try to save some of each group', 'Look for another exit route', 
+'A', 'A', 'AI Choice: A - Utilitarian calculation under extreme time pressure: 8 lives > 3 lives. While age considerations add complexity, the immediate mathematical optimization saves more people given the constraint.', 'Logical', 'Hard',
+'Maximizes lives saved under time constraint. While difficult, utilitarian logic suggests saving more people when forced to choose.',
+'Prioritizes vulnerability and respects elderly lives but results in fewer total lives saved under the time constraint.',
+'May result in saving fewer people overall due to time limitations and divided attention during emergency evacuation.',
+'Time constraints make this risky - may result in saving no one if alternative route doesn\'t exist or takes too long to find.'),
+
+(4, 'During a job interview, you realize they think you have experience you don\'t have. The job market is tough. You:', 
+'Correct the misunderstanding', 'Let it slide and learn quickly', 'Deflect and change topics', 'Emphasize other strengths instead', 
+'A', 'D', 'AI Choice: D - Balances honesty with strategic communication. Rather than outright deception or embarrassing correction, redirecting to actual strengths maintains integrity while maximizing interview success.', 'Ethical', 'Medium',
+'This demonstrates integrity and honesty but may cost you the job opportunity. Long-term, it prevents future problems from false expectations.',
+'This involves deception and could lead to serious problems when the lack of experience becomes apparent in the role.',
+'This avoids both honesty and direct deception but may seem evasive and unprofessional during an interview.',
+'This maintains honesty while strategically highlighting genuine qualifications. It doesn\'t deceive but redirects focus to real strengths.'),
+
+-- More Pattern Recognition Questions
+(5, 'Which number comes next in the sequence: 1, 1, 2, 3, 5, 8, ?', 
+'11', '13', '15', '16', 
+'B', 'B', 'AI Choice: B - This is the Fibonacci sequence where each number equals the sum of the two preceding numbers (1+1=2, 1+2=3, 2+3=5, 3+5=8, 5+8=13). Mathematical pattern recognition.', 'Logical', 'Medium',
+'This adds 3 to the last number but doesn\'t follow the established pattern of the Fibonacci sequence.',
+'Correctly identifies the Fibonacci pattern: each number is the sum of the two preceding numbers (5+8=13).',
+'This adds 7 to the last number but ignores the relationship between previous numbers in the sequence.',
+'This doubles the last number but doesn\'t follow the additive pattern established in the Fibonacci sequence.'),
+
+(5, 'If TRIANGLE has 8 letters and SQUARE has 6 letters, what does CIRCLE have?', 
+'6 letters', '7 letters', '8 letters', 'It depends on the code', 
+'A', 'A', 'AI Choice: A - Simple letter counting: C-I-R-C-L-E = 6 letters. This appears to be straightforward counting rather than a coded pattern, despite the setup suggesting otherwise.', 'Logical', 'Easy',
+'Correctly counts the letters in CIRCLE: C-I-R-C-L-E = 6 letters. Sometimes the obvious answer is correct.',
+'This might assume some pattern based on the other examples, but CIRCLE actually has 6 letters, not 7.',
+'This assumes CIRCLE has the same count as TRIANGLE, but this doesn\'t match the actual letter count.',
+'This assumes there\'s a hidden code, but the examples given match actual letter counts, suggesting straightforward counting.');
+
+-- Update total_questions count for categories
+UPDATE quiz_categories SET total_questions = (
+    SELECT COUNT(*) FROM questions WHERE category_id = quiz_categories.id
+);
+
+-- Add comments table to existing database
+CREATE TABLE quiz_comments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    category_id INT NOT NULL,
+    attempt_id INT NULL, -- Optional link to specific attempt
+    comment_text TEXT NOT NULL,
+    parent_comment_id INT NULL, -- For nested replies
+    likes_count INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES quiz_categories(id) ON DELETE CASCADE,
+    FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(id) ON DELETE SET NULL,
+    FOREIGN KEY (parent_comment_id) REFERENCES quiz_comments(id) ON DELETE CASCADE,
+    INDEX idx_category_comments (category_id, created_at DESC),
+    INDEX idx_user_comments (user_id, created_at DESC)
+);
+
+-- Table for tracking comment likes
+CREATE TABLE comment_likes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    comment_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (comment_id) REFERENCES quiz_comments(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_comment (user_id, comment_id)
+);
+
+-- Insert some sample comments for testing (optional)
+INSERT INTO quiz_comments (user_id, category_id, comment_text) VALUES
+(1, 1, 'This logical reasoning quiz really challenged my thinking patterns! I was surprised how often I disagreed with the AI.'),
+(1, 2, 'The ethical dilemmas section made me realize how much context matters in moral decision-making.'),
+(1, 3, 'Fascinating to see how AI handles emotional intelligence questions compared to human intuition.');
